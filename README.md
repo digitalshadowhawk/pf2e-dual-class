@@ -25,8 +25,8 @@ To compile the module yourself, run the following commands
   
   * npm install
   
-  * npm run pack:build  
+  * npm run pack  
 
   To extract the macro after making edits, run the following command
   
-  * npm run pack:extract
+  * npm run unpack
