@@ -18,8 +18,6 @@ function buildDualClassData(class1, class2) {
     dClass.system.rules = mergeRules(class1.system.rules, class2.system.rules);
     dClass.system.rules.push(rE);
 
-    //Attacks
-
     const HIGHER_OF = [
         "attacks.advanced", "attacks.martial", "attacks.simple", "attacks.unarmed",
         "classDC",
@@ -138,8 +136,8 @@ async function resyncDualClassItem(item) {
     ui.notifications.info(`${item.name} resynced.`);
 }
 
-async function promptForTwoClasses() {
-    const classesData = await getAvailableClasses();
+async function promptForTwoClasses(classesData = null) {
+    classesData ??= await getAvailableClasses();
     const sorted = [...classesData].sort((a, b) => a.name.localeCompare(b.name));
     const optionsHtml = sorted.map(c => `<option value="${c.uuid}">${c.name}</option>`).join("");
 
