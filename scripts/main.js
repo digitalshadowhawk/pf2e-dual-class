@@ -1,4 +1,4 @@
-const FLAG_SCOPE = "pf2e-dual-class";
+const MODULE_ID = "pf2e-dual-class";
 
 async function buildDualClassData(class1, class2) {
     if (class1 === class2) { return ui.notifications.warn("You cannot select the same class twice"); }
@@ -145,14 +145,14 @@ async function buildDualClassData(class1, class2) {
 async function createDualClassItem(class1, class2) {
     const data = await buildDualClassData(class1, class2);
     const created = await Item.create(data);
-    await created.setFlag(FLAG_SCOPE, "sourceClasses", { class1: class1.uuid, class2: class2.uuid });
-    await created.setFlag(FLAG_SCOPE, "mergeVersion", 1);
+    await created.setFlag(MODULE_ID, "sourceClasses", { class1: class1.uuid, class2: class2.uuid });
+    await created.setFlag(MODULE_ID, "mergeVersion", 1);
     ui.notifications.info(`Created dual class item: ${created.name}`);
     return created;
 }
 
 async function resyncDualClassItem(item) {
-    const sourceClasses = item.getFlag(FLAG_SCOPE, "sourceClasses");
+    const sourceClasses = item.getFlag(MODULE_ID, "sourceClasses");
     if (!sourceClasses) return ui.notifications.warn(`${item.name} has no dual-class source data.`);
 
     const class1 = await fromUuid(sourceClasses.class1);
@@ -258,11 +258,11 @@ async function getAvailableClasses() {
         ).flat(),
     ];
 
-    return classes.filter((c) => !c.getFlag(FLAG_SCOPE, "sourceClasses"));
+    return classes.filter((c) => !c.getFlag(MODULE_ID, "sourceClasses"));
 }
 
 Hooks.once("init", () => {
-    game.modules.get(FLAG_SCOPE).api = {
+    game.modules.get(MODULE_ID).api = {
         createDualClassItem,
         resyncDualClassItem,
         promptForTwoClasses,
@@ -272,7 +272,7 @@ Hooks.once("init", () => {
 
 Hooks.on("renderItemSheetPF2e", (sheet, html) => {
     const item = sheet.document ?? sheet.object;
-    if (!item?.getFlag(FLAG_SCOPE, "sourceClasses")) return;
+    if (!item?.getFlag(MODULE_ID, "sourceClasses")) return;
 
     const root = html[0];
     const title = root.querySelector(".window-header .window-title");
@@ -289,7 +289,7 @@ Hooks.on("renderItemSheetPF2e", (sheet, html) => {
     button.style.marginLeft = "0.5rem";
     button.addEventListener("click", (event) => {
         event.preventDefault();
-        game.modules.get(FLAG_SCOPE).api.resyncDualClassItem(item);
+        game.modules.get(MODULE_ID).api.resyncDualClassItem(item);
     });
 
     title.after(button);
