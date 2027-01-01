@@ -103,11 +103,11 @@ async function buildDualClassData(class1, class2) {
     dClass.system.description.value = `${dClass.system.description.value} ${class2.system.description.value}`;
 
     //Items
-    Object.entries(class2.system.items).forEach(i => {
-        if (Object.values(dClass.system.items).some(x => x.uuid === i[1].uuid && x.level <= i[1].level)) { return }
-        if (Object.values(dClass.system.items).some(x => x.uuid === i[1].uuid && x.level > i[1].level)) { return Object.values(dClass.system.items).find(x => x.uuid === i[1].uuid).level = i[1].level }
-        else { dClass.system.items[i[0]] = i[1]; }
-    });
+    for (const [key, item] of Object.entries(class2.system.items)) {
+        const existing = Object.values(dClass.system.items).find((x) => x.uuid === item.uuid);
+        if (!existing) dClass.system.items[key] = item;
+        else if (existing.level > item.level) existing.level = item.level;
+    }
 
     dClass.system.keyAbility.value = union(dClass.system.keyAbility.value, class2.system.keyAbility.value);
     dClass.system.skillFeatLevels.value = union(dClass.system.skillFeatLevels.value, class2.system.skillFeatLevels.value).sort((a, b) => a - b);
