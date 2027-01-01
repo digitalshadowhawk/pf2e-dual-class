@@ -1,18 +1,9 @@
 const MODULE_ID = "pf2e-dual-class";
 
 const union = (a, b) => [...new Set([...a, ...b])];
+const MERGE_VERSION = 2;
 
 function buildDualClassData(class1, class2) {
-
-
-    // Change this 
-    /*const dClassObj = Object.assign({}, class1);
-    Object.defineProperty(dClassObj, 'system', {
-        value: foundry.utils.duplicate(class1.system),
-        configurable: true,
-        writeable: true
-    });*/
-
     const rE = {
         "domain": "all",
         "key": "RollOption",
@@ -127,7 +118,7 @@ async function createDualClassItem(class1, class2) {
     const data = buildDualClassData(class1, class2);
     foundry.utils.setProperty(data, `flags.${MODULE_ID}`, {
         sourceClasses: { class1: class1.uuid, class2: class2.uuid },
-        mergeVersion: 1
+        mergeVersion: MERGE_VERSION
     });
     const created = await Item.create(data);
     ui.notifications.info(`Created dual class item: ${created.name}`);
@@ -143,7 +134,7 @@ async function resyncDualClassItem(item) {
     if (!class1 || !class2) return ui.notifications.error(`Could not resolve source classes for ${item.name}.`);
 
     const rebuilt = buildDualClassData(class1, class2);
-    await item.update({ system: rebuilt.system });
+    await item.update({ system: rebuilt.system, [`flags.${MODULE_ID}.mergeVersion`]: MERGE_VERSION });
     ui.notifications.info(`${item.name} resynced.`);
 }
 
@@ -244,13 +235,43 @@ async function getAvailableClasses() {
     return classes.filter((c) => !c.getFlag(MODULE_ID, "sourceClasses"));
 }
 
+function findStaleItems() {
+    const isStale = (item) =>
+        item.type === "class"
+        && item.getFlag(MODULE_ID, "sourceClasses")
+        && (item.getFlag(MODULE_ID, "mergeVersion") ?? 1) < MERGE_VERSION;
+    return [...game.items, ...game.actors.contents.flatMap((actor) => actor.items.contents)].filter(isStale);
+}
+
 Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, "notifiedMergeVersion", {
+        scope: "world",
+        config: false,
+        type: Number,
+        default: 1
+    });
+
     game.modules.get(MODULE_ID).api = {
         createDualClassItem,
         resyncDualClassItem,
         promptForTwoClasses,
         getAvailableClasses
     };
+});
+
+Hooks.once("ready", async () => {
+    if (game.user !== game.users.activeGM) return;
+    if (game.settings.get(MODULE_ID, "notifiedMergeVersion") >= MERGE_VERSION) return;
+
+    const stale = findStaleItems();
+    if (stale.length) {
+        ui.notifications.warn(
+            `Dual Class: ${stale.length} dual class item(s) were built with an older version of this module. Open each one and press Resync to update it.`,
+            { permanent: true }
+        );
+        console.warn("Dual Class | outdated items:", stale.map((i) => (i.parent ? `${i.name} (${i.parent.name})` : i.name)));
+    }
+    await game.settings.set(MODULE_ID, "notifiedMergeVersion", MERGE_VERSION);
 });
 
 Hooks.on("renderItemSheetPF2e", (sheet, html) => {
@@ -269,6 +290,8 @@ Hooks.on("renderItemSheetPF2e", (sheet, html) => {
     const button = document.createElement("a");
     button.classList.add("dual-class-resync");
     button.innerHTML = `<i class="fa-solid fa-rotate"></i> Resync`;
+    const stale = (item.getFlag(MODULE_ID, "mergeVersion") ?? 1) < MERGE_VERSION;
+    if (stale) button.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Resync (outdated)`;
     button.style.marginLeft = "0.5rem";
     button.addEventListener("click", (event) => {
         event.preventDefault();
