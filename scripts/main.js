@@ -1,5 +1,7 @@
 const MODULE_ID = "pf2e-dual-class";
 
+const union = (a, b) => [...new Set([...a, ...b])];
+
 async function buildDualClassData(class1, class2) {
     if (class1 === class2) { return ui.notifications.warn("You cannot select the same class twice"); }
 
@@ -107,25 +109,10 @@ async function buildDualClassData(class1, class2) {
         else { dClass.system.items[i[0]] = i[1]; }
     });
 
-    //Key Ability
-    class2.system.keyAbility.value.forEach(v => {
-        if (dClass.system.keyAbility.value.includes(v)) { return }
-        dClass.system.keyAbility.value.push(v);
-    });
-
-    //Skill Feat Levels
-    class2.system.skillFeatLevels.value.forEach(v => { dClass.system.skillFeatLevels.value.push(v) });
-    dClass.system.skillFeatLevels.value = [...new Set(dClass.system.skillFeatLevels.value)].sort((a, b) => { return a - b; });
-
-    //Skill Increase Levels
-    class2.system.skillIncreaseLevels.value.forEach(v => { dClass.system.skillIncreaseLevels.value.push(v) });
-    dClass.system.skillIncreaseLevels.value = [...new Set(dClass.system.skillIncreaseLevels.value)].sort((a, b) => { return a - b; });
-
-    //Trained Skills
-    class2.system.trainedSkills.value.forEach(v => {
-        if (dClass.system.trainedSkills.value.includes(v)) { return }
-        dClass.system.trainedSkills.value.push(v);
-    });
+    dClass.system.keyAbility.value = union(dClass.system.keyAbility.value, class2.system.keyAbility.value);
+    dClass.system.skillFeatLevels.value = union(dClass.system.skillFeatLevels.value, class2.system.skillFeatLevels.value).sort((a, b) => a - b);
+    dClass.system.skillIncreaseLevels.value = union(dClass.system.skillIncreaseLevels.value, class2.system.skillIncreaseLevels.value).sort((a, b) => a - b);
+    dClass.system.trainedSkills.value = union(dClass.system.trainedSkills.value, class2.system.trainedSkills.value);
 
     //Set the image of the Class
     dClass.img = "systems/pf2e/icons/spells/guidance.webp";
