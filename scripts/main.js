@@ -27,10 +27,21 @@ async function buildDualClassData(class1, class2) {
     dClass.system.rules.push(rE);
 
     //Attacks
-    if (class2.system.attacks.advanced > dClass.system.attacks.advanced) { dClass.system.attacks.advanced = class2.system.attacks.advanced }
-    if (class2.system.attacks.martial > dClass.system.attacks.martial) { dClass.system.attacks.martial = class2.system.attacks.martial }
-    if (class2.system.attacks.simple > dClass.system.attacks.simple) { dClass.system.attacks.simple = class2.system.attacks.simple }
-    if (class2.system.attacks.unarmed > dClass.system.attacks.unarmed) { dClass.system.attacks.unarmed = class2.system.attacks.unarmed }
+
+    const HIGHER_OF = [
+        "attacks.advanced", "attacks.martial", "attacks.simple", "attacks.unarmed",
+        "classDC",
+        "defenses.heavy", "defenses.light", "defenses.medium", "defenses.unarmored",
+        "hp", "perception",
+        "savingThrows.fortitude", "savingThrows.reflex", "savingThrows.will",
+        "trainedSkills.additional"
+    ];
+    for (const path of HIGHER_OF) {
+        const current = foundry.utils.getProperty(dClass.system, path);
+        const other = foundry.utils.getProperty(class2.system, path);
+        if (other > current) foundry.utils.setProperty(dClass.system, path, other);
+    }
+    
     if (dClass.system.attacks.martial <= dClass.system.attacks.other.rank) {
         if (class2.system.attacks.other.rank === dClass.system.attacks.other.rank) {
             let mashed = `${dClass.system.attacks.other.name}, ${class2.system.attacks.other.name}`
@@ -41,8 +52,6 @@ async function buildDualClassData(class1, class2) {
     }
     if (dClass.system.attacks.martial >= class2.system.attacks.other.rank && dClass.system.attacks.martial >= dClass.system.attacks.other.rank) { dClass.system.attacks.other.rank = 0; dClass.system.attacks.other.name = ""; }
 
-    //Class DC
-    if (class2.system.classDC > dClass.system.classDC) { dClass.system.classDC = class2.system.classDC }
     // Add the 2nd class DC using rules
     dClass.system.rules.push(
         {
@@ -88,17 +97,8 @@ async function buildDualClassData(class1, class2) {
         }
     );
 
-    //Defenses
-    if (class2.system.defenses.heavy > dClass.system.defenses.heavy) { dClass.system.defenses.heavy = class2.system.defenses.heavy }
-    if (class2.system.defenses.light > dClass.system.defenses.light) { dClass.system.defenses.light = class2.system.defenses.light }
-    if (class2.system.defenses.heavy > dClass.system.defenses.medium) { dClass.system.defenses.medium = class2.system.defenses.medium }
-    if (class2.system.defenses.unarmored > dClass.system.defenses.unarmored) { dClass.system.defenses.unarmored = class2.system.defenses.unarmored }
-
     //Description
     dClass.system.description.value = `${dClass.system.description.value} ${class2.system.description.value}`;
-
-    //HP
-    if (class2.system.hp > dClass.system.hp) { dClass.system.hp = class2.system.hp }
 
     //Items
     Object.entries(class2.system.items).forEach(i => {
@@ -113,14 +113,6 @@ async function buildDualClassData(class1, class2) {
         dClass.system.keyAbility.value.push(v);
     });
 
-    //Perception
-    if (class2.system.perception > dClass.system.perception) { dClass.system.perception = class2.system.perception }
-
-    //Saving Throws
-    if (class2.system.savingThrows.fortitude > dClass.system.savingThrows.fortitude) { dClass.system.savingThrows.fortitude = class2.system.savingThrows.fortitude }
-    if (class2.system.savingThrows.reflex > dClass.system.savingThrows.reflex) { dClass.system.savingThrows.reflex = class2.system.savingThrows.reflex }
-    if (class2.system.savingThrows.will > dClass.system.savingThrows.will) { dClass.system.savingThrows.will = class2.system.savingThrows.will }
-
     //Skill Feat Levels
     class2.system.skillFeatLevels.value.forEach(v => { dClass.system.skillFeatLevels.value.push(v) });
     dClass.system.skillFeatLevels.value = [...new Set(dClass.system.skillFeatLevels.value)].sort((a, b) => { return a - b; });
@@ -130,7 +122,6 @@ async function buildDualClassData(class1, class2) {
     dClass.system.skillIncreaseLevels.value = [...new Set(dClass.system.skillIncreaseLevels.value)].sort((a, b) => { return a - b; });
 
     //Trained Skills
-    if (class2.system.trainedSkills.additional > dClass.system.trainedSkills.additional) { dClass.system.trainedSkills.additional = class2.system.trainedSkills.additional }
     class2.system.trainedSkills.value.forEach(v => {
         if (dClass.system.trainedSkills.value.includes(v)) { return }
         dClass.system.trainedSkills.value.push(v);
