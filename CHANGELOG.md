@@ -1,9 +1,12 @@
 # Changelog
 
-## Unreleased
+## 1.2.0
 - Standardized repo layout and release workflow
 - Pack source moved to packs/_source/
 - README now included in the release zip
+- Updated LICENSE
+- Minor refactor to condense macro logic
+- added mergeVersion functionality to ensure older, incorrectly generated dual classes are marked as out of date
 
 ## 1.1.4
 - Accidentally put the recommendation in the wrong spot in module.json in 1.1.3, so it never actually went off. Fixed
