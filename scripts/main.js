@@ -2,8 +2,7 @@ const MODULE_ID = "pf2e-dual-class";
 
 const union = (a, b) => [...new Set([...a, ...b])];
 
-async function buildDualClassData(class1, class2) {
-    if (class1 === class2) { return ui.notifications.warn("You cannot select the same class twice"); }
+function buildDualClassData(class1, class2) {
 
 
     // Change this 
@@ -121,10 +120,16 @@ async function buildDualClassData(class1, class2) {
 }
 
 async function createDualClassItem(class1, class2) {
-    const data = await buildDualClassData(class1, class2);
+    if (class1.uuid === class2.uuid) {
+        ui.notifications.warn("You cannot select the same class twice");
+        return null;
+    }
+    const data = buildDualClassData(class1, class2);
+    foundry.utils.setProperty(data, `flags.${MODULE_ID}`, {
+        sourceClasses: { class1: class1.uuid, class2: class2.uuid },
+        mergeVersion: 1
+    });
     const created = await Item.create(data);
-    await created.setFlag(MODULE_ID, "sourceClasses", { class1: class1.uuid, class2: class2.uuid });
-    await created.setFlag(MODULE_ID, "mergeVersion", 1);
     ui.notifications.info(`Created dual class item: ${created.name}`);
     return created;
 }
@@ -137,7 +142,7 @@ async function resyncDualClassItem(item) {
     const class2 = await fromUuid(sourceClasses.class2);
     if (!class1 || !class2) return ui.notifications.error(`Could not resolve source classes for ${item.name}.`);
 
-    const rebuilt = await buildDualClassData(class1, class2);
+    const rebuilt = buildDualClassData(class1, class2);
     await item.update({ system: rebuilt.system });
     ui.notifications.info(`${item.name} resynced.`);
 }
