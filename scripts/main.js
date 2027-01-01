@@ -219,18 +219,13 @@ function mergeRules(class1Rules, class2Rules) {
 }
 
 async function getAvailableClasses() {
-    const classes = [
-        ...game.items.contents.filter((i) => i.type === "class"),
-        ...(
-            await Promise.all(
-                game.packs.contents
-                    .filter((p) => p.metadata.type === "Item")
-                    .map((p) => p.getDocuments({ type: "class" })),
-            )
-        ).flat(),
-    ];
-
-    return classes.filter((c) => !c.getFlag(MODULE_ID, "sourceClasses"));
+    const indexes = await Promise.all(
+        game.packs
+            .filter((p) => p.metadata.type === "Item")
+            .map((p) => p.getIndex({ fields: [`flags.${MODULE_ID}.sourceClasses`] }))
+    );
+    return [...game.items, ...indexes.flatMap((index) => [...index])]
+        .filter((c) => c.type === "class" && !c.flags?.[MODULE_ID]?.sourceClasses);
 }
 
 function findStaleItems() {
@@ -293,7 +288,7 @@ Hooks.on("renderItemSheetPF2e", (sheet, html) => {
     button.style.marginLeft = "0.5rem";
     button.addEventListener("click", (event) => {
         event.preventDefault();
-        game.modules.get(MODULE_ID).api.resyncDualClassItem(item);
+        resyncDualClassItem(item);
     });
 
     title.after(button);
